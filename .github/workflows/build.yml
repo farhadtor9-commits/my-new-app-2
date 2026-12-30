@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Extract ZIP
+        run: |
+          unzip -q tv.android -d project
+          echo "PROJECT_DIR=$(dirname "$(find project -name package.json -print -quit)")" >> $GITHUB_ENV
+
+      - name: Install dependencies
+        run: |
+          cd "$PROJECT_DIR"
+          npm install --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+
+      - name: Build Web App
+        run: |
+          cd "$PROJECT_DIR"
+          npm run build
+
+      - name: Configure Capacitor
+        run: |
+          cd "$PROJECT_DIR"
+          npx cap init "TV Android" "com.example.tvandroid" --web-dir dist
+          npx cap add android
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tv-android-apk
+          path: project/**/android/app/build/outputs/apk/debug/*.apk
