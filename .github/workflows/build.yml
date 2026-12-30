@@ -27,7 +27,7 @@ jobs:
 
       - name: Extract ZIP
         run: |
-          unzip -q tv.android -d project
+          unzip -q tv.zip -d project
           echo "PROJECT_DIR=$(dirname "$(find project -name package.json -print -quit)")" >> $GITHUB_ENV
 
       - name: Install dependencies
